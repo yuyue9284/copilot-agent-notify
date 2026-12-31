@@ -129,6 +129,8 @@ namespace CopilotSessions
         private Snapshot latestSnapshot;
         private string forgottenError;
         private string notificationError;
+        private string feedback;
+        private readonly DispatcherTimer feedbackTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(4) };
         private double comfortableWidth = 900, comfortableHeight = 530;
         private string settingsError;
         private bool updatingPreferences;
@@ -182,7 +184,7 @@ namespace CopilotSessions
             Grid.SelectionChanged += delegate
             {
                 if (!applying) MarkSelectedRead();
-                UpdateDetail();
+                ShowFeedback(null);
             };
             Grid.PreviewMouseLeftButtonUp += delegate(object sender, MouseButtonEventArgs e)
             {
@@ -196,6 +198,21 @@ namespace CopilotSessions
             };
             ((Button)Window.FindName("MarkAllRead")).Click += delegate { MarkAllRead(); };
             ((Button)Window.FindName("Forget")).Click += delegate { ForgetSelected(); };
+            ((Button)Window.FindName("CopySessionId")).Click += delegate
+            {
+                var row = Grid.SelectedItem as SessionRow;
+                if (row == null) return;
+                try
+                {
+                    Clipboard.SetText(row.Id);
+                    ShowFeedback("Session ID copied.");
+                }
+                catch (System.Runtime.InteropServices.ExternalException)
+                {
+                    ShowFeedback("Clipboard busy. Try again.");
+                }
+            };
+            feedbackTimer.Tick += delegate { ShowFeedback(null); };
             ToggleButton pin = (ToggleButton)Window.FindName("Pin");
             pin.Checked += delegate { Window.Topmost = true; };
             pin.Unchecked += delegate { Window.Topmost = false; };
@@ -225,7 +242,7 @@ namespace CopilotSessions
             };
             compact.Checked += delegate { SetCompact(true); };
             compact.Unchecked += delegate { SetCompact(false); };
-            Window.Closed += delegate { closed = true; };
+            Window.Closed += delegate { closed = true; feedbackTimer.Stop(); };
         }
 
         private bool LoadPreferences()
@@ -789,14 +806,22 @@ namespace CopilotSessions
         private void UpdateDetail()
         {
             SessionRow row = Grid.SelectedItem as SessionRow;
-            string detail = row == null ? "Click a header to sort \u00B7 drag to reorder" :
-                row.Id + "  \u00B7  PID " + row.Pid + "  \u00B7  " + row.Cwd;
+            string detail = feedback ?? (row == null ? "Click a header to sort \u00B7 drag to reorder" :
+                row.Id + "  \u00B7  PID " + row.Pid + "  \u00B7  " + row.Cwd);
             Text("Detail", detail);
             Element("Detail").ToolTip = detail;
+            ((Button)Window.FindName("CopySessionId")).IsEnabled = row != null;
             ((Button)Window.FindName("Forget")).IsEnabled = row != null && row.CanForget;
             Element("Forget").ToolTip = row != null && !row.CanForget
                 ? "Wait for a complete session activity snapshot before forgetting."
                 : "Hide this session and clear its badge until new conversation activity. Copilot keeps running.";
+        }
+        private void ShowFeedback(string message)
+        {
+            feedback = message;
+            feedbackTimer.Stop();
+            if (message != null) feedbackTimer.Start();
+            UpdateDetail();
         }
         private void SetErrors(string[] errors)
         {

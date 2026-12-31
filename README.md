@@ -146,6 +146,7 @@ outlives its tool invocation may still be missed.
 | Select a row | View its details and mark its completion read |
 | **Mark all read** | Clear unread completion badges |
 | **Forget** | Hide the selected session until new conversation activity |
+| Copy icon | Copy the selected session's full ID, for example for `/resume` |
 
 Column order is saved automatically and shared by the comfortable and compact
 layouts. Hidden columns keep their positions when shown again, including the

@@ -255,6 +255,12 @@ status is unknown, so an incomplete replay cannot establish an incorrect baselin
 To restore all dismissed rows manually, close the gadget, remove only this
 dismissal file, and reopen it. Configuration and layout files are separate.
 
+### Copy a session ID
+
+Select a row and click the copy icon beside **Forget** (available in both layouts)
+to copy the full session ID, for example to run `/resume <id>` in another terminal.
+The footer briefly confirms the copy or reports a busy clipboard.
+
 ### Choose WSL distributions
 
 Create or edit `%LOCALAPPDATA%\CopilotAgentNotify\gadget.json` on Windows:

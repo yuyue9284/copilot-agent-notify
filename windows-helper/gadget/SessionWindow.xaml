@@ -661,16 +661,20 @@
       </Grid>
     </Border>
     <Grid Grid.Row="3" Margin="2,10,2,0">
-      <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+      <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
       <TextBlock x:Name="Detail" Text="Click a header to sort; drag to reorder" Foreground="{StaticResource Muted}"
                  FontSize="{DynamicResource SmallFontSize}"
                  TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
-      <Button x:Name="Forget" Grid.Column="1" Content="Forget" Style="{StaticResource ReadButtonStyle}"
+      <Button x:Name="CopySessionId" Grid.Column="1" Style="{StaticResource ReadButtonStyle}"
+              Margin="8,0,0,0" FontFamily="Segoe MDL2 Assets" Content="&#xE8C8;" IsEnabled="False"
+              ToolTip="Copy the full session ID" AutomationProperties.Name="Copy session ID"
+              AutomationProperties.AutomationId="CopySessionId"/>
+      <Button x:Name="Forget" Grid.Column="2" Content="Forget" Style="{StaticResource ReadButtonStyle}"
               Margin="8,0,0,0" IsEnabled="False"
               ToolTip="Hide the selected session until new conversation activity"/>
-      <Button x:Name="MarkAllRead" Grid.Column="2" Content="Mark all read" Style="{StaticResource ReadButtonStyle}"
+      <Button x:Name="MarkAllRead" Grid.Column="3" Content="Mark all read" Style="{StaticResource ReadButtonStyle}"
               Margin="8,0,0,0" ToolTip="Clear all unread completion badges"/>
-      <StackPanel Grid.Column="3" Orientation="Horizontal" Margin="12,0,0,0" VerticalAlignment="Center">
+      <StackPanel Grid.Column="4" Orientation="Horizontal" Margin="12,0,0,0" VerticalAlignment="Center">
         <Ellipse x:Name="LiveDot" Width="6" Height="6" Fill="#72C9AF" Margin="0,0,7,0" VerticalAlignment="Center"/>
         <TextBlock x:Name="Connection" Text="Connecting" Foreground="{StaticResource Muted}"
                    FontSize="{DynamicResource SmallFontSize}"/>

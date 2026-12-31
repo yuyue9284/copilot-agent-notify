@@ -1801,6 +1801,54 @@ public static class GadgetUiTests
         Console.WriteLine("Column reordering: native header dragging, persistence, layouts, toggles, sorting and save rollback passed.");
     }
 
+    private static void TestCopySessionId(SessionWindow app)
+    {
+        var copy = (Button)app.Window.FindName("CopySessionId");
+        var detail = (TextBlock)app.Window.FindName("Detail");
+        var selected = (SessionRow)app.Grid.SelectedItem;
+        // This touches the real clipboard, so restore its text or leave it empty.
+        string saved = WithClipboard(() => Clipboard.ContainsText() ? Clipboard.GetText() : null);
+        try
+        {
+            Check(copy.IsEnabled, "Copy session ID is disabled for a selected session");
+            copy.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Check(detail.Text == "Session ID copied.", "Copy session ID did not confirm the copy: " + detail.Text);
+            Check(WithClipboard(() => Clipboard.GetText()) == selected.Id, "Copy session ID did not copy the full ID");
+            app.Grid.SelectedItem = null;
+            Check(!copy.IsEnabled, "Copy session ID is enabled without a selection");
+            Check(!detail.Text.Contains("copied"), "Copy confirmation outlived the selection");
+            app.Grid.SelectedItem = selected;
+        }
+        finally
+        {
+            WithClipboard(() =>
+            {
+                if (saved != null) Clipboard.SetText(saved);
+                else Clipboard.Clear();
+                return saved;
+            });
+        }
+    }
+
+    // Other processes may briefly hold the clipboard open.
+    private static string WithClipboard(Func<string> action)
+    {
+        for (int attempt = 0; ; attempt++)
+        {
+            try { return action(); }
+            catch (ExternalException) { if (attempt == 20) throw; }
+            System.Threading.Thread.Sleep(50);
+        }
+    }
+
+    private static void CheckFooterFits(SessionWindow app)
+    {
+        var footer = (FrameworkElement)((FrameworkElement)app.Window.FindName("Detail")).Parent;
+        double available = LayoutInformation.GetLayoutSlot(footer).Width - footer.Margin.Left - footer.Margin.Right;
+        Check(footer.ActualWidth <= available + 0.5,
+              "Footer actions overflow at " + app.Window.ActualWidth + "px: " + footer.ActualWidth + " > " + available);
+    }
+
     [STAThread]
     public static int Main(string[] args)
     {
@@ -1890,6 +1938,7 @@ public static class GadgetUiTests
             pin.IsChecked = false;
             Check(!app.Window.Topmost, "Unpin did not clear topmost");
             Check(((TextBlock)app.Window.FindName("Detail")).Text.Contains(selected.Id), "Missing selection details");
+            TestCopySessionId(app);
             app.Apply(new Snapshot { rows = new SessionData[0], errors = new[] { "Collector unavailable" } });
             Check(app.Grid.Items.Count == 0, "Closed sessions remain visible");
             Check(((FrameworkElement)app.Window.FindName("ErrorPanel")).Visibility == Visibility.Visible,
@@ -1931,6 +1980,14 @@ public static class GadgetUiTests
             app.Window.Height = app.Window.MinHeight;
             Pump();
             Check(app.Grid.ActualHeight >= 80, "Compact layout unusable at minimum size");
+            CheckFooterFits(app);
+            var fontSize = (Slider)app.Window.FindName("InterfaceFontSize");
+            fontSize.Value = fontSize.Maximum;
+            app.Window.Width = app.Window.MinWidth;
+            Pump();
+            CheckFooterFits(app);
+            fontSize.Value = SessionWindow.DefaultInterfaceFontSize;
+            Pump();
             var restored = new SessionWindow(preferences, Notifications);
             Check(restored.IsCompact, "Compact preference did not survive restart");
             restored.Window.Close();
